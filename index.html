@@ -146,6 +146,8 @@ let index=Math.max(0,STATIONS.findIndex(s=>s.id===readStore('radiopf-station','e
 let volume=Number(readStore('radiopf-volume','100'));if(!Number.isFinite(volume))volume=100;volume=Math.max(0,Math.min(100,volume));
 let player=null,hls=null,libraryPromise=null,watchdog=null,retryTimer=null,generation=0,wantsPlay=false,streamIndex=0,round=0;
 let reconnectDelay=5000;
+let playbackMonitor=null,playbackCheck=null;
+const PLAYBACK_POLL_MS=4000,PLAYBACK_STUCK_MS=20000,PLAYBACK_PAUSE_MS=8000,BOOST_RECOVERY_MS=8000;
 let boostDb=Number(readStore('radiopf-boost','6'));
 if(![0,3,6,9].includes(boostDb))boostDb=6;
 let audioContext=null,boostGraph=null,boostTimer=null,streamMode='';
@@ -236,7 +238,8 @@ function chooseStation(i){
 }
 function clearWatchdog(){clearTimeout(watchdog);watchdog=null}
 function cleanup(){
- clearWatchdog();clearTimeout(retryTimer);retryTimer=null;disposeBoost();
+ clearWatchdog();clearTimeout(retryTimer);retryTimer=null;
+ clearInterval(playbackMonitor);playbackMonitor=null;playbackCheck=null;disposeBoost();
  const old=player;player=null;
  if(hls){hls.destroy();hls=null}
  if(old){old.pause();old.removeAttribute('src');old.load();old.remove()}
@@ -274,7 +277,12 @@ function networkAvailable(){
  refreshArtwork();
  if(wantsPlay&&($('status').dataset.state!=='live'||!player||player.paused)){
   ++generation;cleanup();streamIndex=0;round=0;reconnectDelay=5000;connect();
- }
+ }else if(playbackCheck){playbackCheck()}
+}
+function resumePlaybackCheck(){
+ if(!wantsPlay||navigator.onLine===false)return;
+ if(playbackCheck)playbackCheck();
+ else if(!player)networkAvailable();
 }
 function ensureHls(){
  if(window.Hls)return Promise.resolve(window.Hls);
@@ -298,6 +306,7 @@ function connect(forceNative=false){
  setStatus('loading',round||streamIndex?'SAMBUNG SEMULA':'MENYAMBUNG',streamIndex?'Mencuba sumber alternatif…':round?'Menyambung semula…':'Menghubungi stesen…');
  const a=document.createElement('audio');a.preload='none';a.playsInline=true;a.setAttribute('playsinline','');a.volume=volume/100;player=a;$('audio-slot').append(a);
  let failed=false,processed=false;
+ let lastMediaTime=0,lastProgressAt=0,pauseSince=null,pauseResumeTried=false,contextSince=null;
  if(!forceNative&&boostDb>0){
   try{processed=setupBoost(a)}catch{
    // Jika graph audio tidak dapat dibina, cipta elemen baru tanpa Web Audio.
@@ -326,7 +335,45 @@ function connect(forceNative=false){
   fail();
  }
  function play(){if(!active())return;try{const p=a.play();if(p)p.catch(handlePlayError)}catch(error){handlePlayError(error)}}
- a.addEventListener('playing',()=>{if(!active())return;clearWatchdog();round=0;reconnectDelay=5000;setStatus('live','ON AIR','Siaran langsung');streamMode=isHls?'HLS':'AAC';updateStreamFormat();refreshArtwork()});
+ function markLive(){
+  clearWatchdog();round=0;reconnectDelay=5000;setStatus('live','ON AIR','Siaran langsung');
+  streamMode=isHls?'HLS':'AAC';updateStreamFormat();refreshArtwork();
+ }
+ // Keep monitoring after the first playing event: some WebViews freeze silently
+ // without emitting an error, waiting or stalled event.
+ function checkPlayback(){
+  if(!active())return;
+  if(navigator.onLine===false){waitForConnection();return}
+  const now=Date.now();
+  if(processed&&!boostRunning()){
+   if(contextSince===null){
+    contextSince=now;
+    try{Promise.resolve(audioContext.resume()).catch(()=>{})}catch{}
+   }else if(now-contextSince>=BOOST_RECOVERY_MS){fallbackNative();return}
+  }else contextSince=null;
+  if(a.paused){
+   if(pauseSince===null)pauseSince=now;
+   else if(now-pauseSince>=PLAYBACK_PAUSE_MS){
+    if(pauseResumeTried){fail();return}
+    pauseResumeTried=true;pauseSince=now;play();return;
+   }
+  }else{pauseSince=null;pauseResumeTried=false}
+  const position=a.currentTime;
+  if(Number.isFinite(position)&&Math.abs(position-lastMediaTime)>=0.05){
+   lastMediaTime=position;lastProgressAt=now;
+   // A stream can resume without a new playing event on an older WebView.
+   if(!a.paused&&$('status').dataset.state==='loading')markLive();
+  }else if(now-lastProgressAt>=PLAYBACK_STUCK_MS){fail()}
+ }
+ a.addEventListener('playing',()=>{
+  if(!active())return;
+  lastMediaTime=Number.isFinite(a.currentTime)?a.currentTime:0;lastProgressAt=Date.now();pauseSince=null;pauseResumeTried=false;
+  markLive();
+  if(playbackMonitor===null){
+   playbackCheck=checkPlayback;
+   playbackMonitor=setInterval(checkPlayback,PLAYBACK_POLL_MS);
+  }
+ });
  a.addEventListener('waiting',()=>{if(!active())return;setStatus('loading','BUFFERING','Menunggu audio…');timeout(15000)});
  a.addEventListener('stalled',()=>{if(!active()||a.readyState>=3)return;setStatus('loading','BUFFERING','Sambungan perlahan…');timeout(15000)});
  a.addEventListener('error',fail);a.addEventListener('ended',fail);
@@ -385,10 +432,10 @@ if(readStore('radiopf-play','1')==='1')start();
 else stop('SEDIA','Tekan play untuk mula mendengar',false);
 window.addEventListener('online',networkAvailable);
 window.addEventListener('offline',()=>{if(wantsPlay)waitForConnection()});
-window.addEventListener('pageshow',e=>{if(e.persisted&&navigator.onLine!==false)networkAvailable()});
-window.addEventListener('focus',()=>{if(navigator.onLine!==false&&wantsPlay&&(!player||player.paused))networkAvailable()});
+window.addEventListener('pageshow',e=>{if(e.persisted)resumePlaybackCheck()});
+window.addEventListener('focus',resumePlaybackCheck);
 document.addEventListener('visibilitychange',()=>{
- if(document.visibilityState==='visible'&&navigator.onLine!==false&&wantsPlay&&(!player||player.paused))networkAvailable();
+ if(document.visibilityState==='visible')resumePlaybackCheck();
 });
 // The cache is only an offline copy of the webpage, never the live stream.
 if('serviceWorker' in navigator&&window.isSecureContext){
