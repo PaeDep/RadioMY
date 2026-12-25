@@ -25,7 +25,7 @@
 .controls{display:flex;flex-direction:column;align-items:center;gap:14px}.play-row{display:flex;align-items:center;justify-content:center;gap:22px;width:100%}
 .play-button{border:0;background:var(--mint);color:#0f2821;border-radius:50%;width:76px;height:76px;display:grid;place-items:center;box-shadow:0 5px 22px #68e7bb25;transition:transform .16s,background .16s;flex:none}.play-button:hover{background:#8cf6d0;transform:scale(1.04)}.play-button:active{transform:scale(.96)}.play-button svg{width:32px;height:32px}
 .side-control{border:1px solid var(--line);background:#172327;border-radius:50%;width:44px;height:44px;display:grid;place-items:center;flex:none}.side-control:hover{border-color:var(--mint)}.side-control svg{width:20px;height:20px}
-.audio-settings{display:flex;align-items:center;justify-content:center;gap:12px;max-width:400px;width:100%}.volume{display:flex;align-items:center;gap:8px;min-width:0;flex:1;color:var(--muted)}.boost-control{display:flex;align-items:center;gap:5px;flex:none}.boost-control label{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.4px}.boost-control select{border:1px solid #3b5a51;border-radius:8px;padding:6px 5px;background:#142823;color:var(--mint);font-size:11px;font-weight:700;cursor:pointer}.boost-control select:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.volume>svg{width:18px;height:18px;flex:none}.volume input{min-width:0;width:100%;height:18px;accent-color:var(--mint);cursor:pointer}.volume-val{font-size:11px;font-variant-numeric:tabular-nums;min-width:31px;text-align:right}
+.audio-settings{display:flex;align-items:center;justify-content:center;gap:12px;max-width:400px;width:100%}.volume{display:flex;align-items:center;gap:8px;min-width:0;flex:1;color:var(--muted)}.boost-control{display:flex;align-items:center;gap:5px;flex:none;position:relative}.boost-label{color:var(--muted);font-size:10px;font-weight:750;letter-spacing:.4px}.boost-trigger{display:flex;align-items:center;justify-content:center;gap:3px;white-space:nowrap;border:1px solid #3b5a51;border-radius:8px;padding:6px 5px;background:#142823;color:var(--mint);font-size:11px;font-weight:700;cursor:pointer}.boost-trigger svg{width:12px;height:12px;flex:none}.boost-trigger:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.boost-menu{position:absolute;z-index:10;bottom:calc(100% + 7px);right:0;min-width:112px;padding:4px;display:grid;gap:3px;background:#142823;border:1px solid #3b5a51;border-radius:10px;box-shadow:0 8px 25px #0008}.boost-menu[hidden]{display:none}.boost-menu button{min-height:34px;padding:5px 10px;text-align:left;white-space:nowrap;background:transparent;border:1px solid transparent;border-radius:6px;font-size:12px;font-weight:700}.boost-menu button[aria-pressed="true"]{background:#234a3d;border-color:#3b5a51;color:var(--mint)}.volume>svg{width:18px;height:18px;flex:none}.volume input{min-width:0;width:100%;height:18px;accent-color:var(--mint);cursor:pointer}.volume-val{font-size:11px;font-variant-numeric:tabular-nums;min-width:31px;text-align:right}
 .poster{display:flex;flex-direction:column;gap:12px;padding:clamp(12px,1.7vw,20px);background:#0f171a}.poster .panel-head{padding:2px 3px 0}
 .poster-display{position:relative;flex:1;min-height:200px;display:grid;place-items:center;overflow:hidden;border-radius:14px;background:#101b1c;border:1px solid #263534;isolation:isolate}
 .poster-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 76% 15%,color-mix(in srgb,var(--accent) 30%,#182426),transparent 60%),repeating-linear-gradient(-45deg,#ffffff06 0 1px,transparent 1px 18px),#111b20;overflow:hidden;text-align:center;padding:14px}.poster-fallback strong{font-size:clamp(58px,10vw,150px);font-weight:900;letter-spacing:-.08em;line-height:1;color:var(--accent);overflow-wrap:anywhere}.poster-fallback span{letter-spacing:3px;font-size:13px;font-weight:700;color:#b9c9c8}.poster-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;background:#0b1013;transition:opacity .2s}.poster-photo.loaded{opacity:1}
@@ -69,8 +69,8 @@ audio,#audio-slot,[hidden]{display:none!important}
  .volume-val{font-size:10px;min-width:27px}
  .volume>svg{width:15px;height:15px}
  .boost-control{gap:4px}
- .boost-control label{font-size:10px}
- .boost-control select{min-height:34px;padding:5px;font-size:12px}
+ .boost-label{font-size:10px}
+ .boost-trigger{min-height:34px;padding:5px;font-size:12px}
  .poster{min-height:0;padding:clamp(8px,1.5vh,16px);gap:clamp(6px,1.2vh,10px)}
  .poster-display{min-height:0;aspect-ratio:auto}
  .poster-bottom{min-height:20px;gap:6px}
@@ -97,7 +97,7 @@ audio,#audio-slot,[hidden]{display:none!important}
  .station-sub{font-size:10px}
  .logo-box{max-height:72px}
  .play-button{width:42px;height:42px}
- .audio-settings,.boost-control select{min-height:30px}
+ .audio-settings,.boost-trigger{min-height:30px}
  .station-btn{padding:3px;min-height:45px}
  .station-logo{width:24px;height:24px}
 }
@@ -116,7 +116,7 @@ audio,#audio-slot,[hidden]{display:none!important}
 <div class="panel-head"><span class="small-label">Sedang dipilih</span><div class="status" id="status" data-state="idle" role="status" aria-live="polite"><span class="status-dot"></span><span id="status-text">SEDIA</span></div></div>
 <div class="identity"><div class="logo-box" id="current-logo"><span class="logo-fallback" id="logo-text">ERA</span></div><h1 class="station-name" id="current-title">ERA FM</h1><div class="station-sub" id="station-sub">Tekan play untuk mula mendengar</div></div>
 <div class="controls"><div class="play-row"><button class="side-control" id="prev" aria-label="Stesen sebelumnya" title="Stesen sebelumnya"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button><button class="play-button" id="toggle-btn" aria-label="Main" title="Main"></button><button class="side-control" id="next" aria-label="Stesen seterusnya" title="Stesen seterusnya"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16 5h2v14h-2zM5 5v14l10-7z"/></svg></button></div>
-<div class="audio-settings"><div class="volume" id="volume-controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><input id="volume" type="range" aria-label="Kelantangan" min="0" max="100" step="1" value="100"><span class="volume-val" id="volume-val">100%</span></div><div class="boost-control"><label for="boost">BOOST</label><select id="boost" aria-label="Penguatan audio" title="Penguatan audio dengan had puncak sampel −3 dBFS"><option value="0">Asal</option><option value="3">+3 dB</option><option value="6" selected>+6 dB</option><option value="9">+9 dB</option></select></div></div></div>
+<div class="audio-settings"><div class="volume" id="volume-controls"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><input id="volume" type="range" aria-label="Kelantangan" min="0" max="100" step="1" value="100"><span class="volume-val" id="volume-val">100%</span></div><div class="boost-control" id="boost-control"><span class="boost-label" id="boost-label">BOOST</span><button class="boost-trigger" id="boost" type="button" aria-label="Penguatan audio" aria-expanded="false" aria-controls="boost-menu" title="Penguatan audio dengan had puncak sampel −3 dBFS"><span id="boost-value">+6 dB</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button><div id="boost-menu" class="boost-menu" role="group" aria-labelledby="boost-label" hidden><button type="button" data-boost="0" aria-pressed="false">Asal</button><button type="button" data-boost="3" aria-pressed="false">+3 dB</button><button type="button" data-boost="6" aria-pressed="true">+6 dB</button><button type="button" data-boost="9" aria-pressed="false">+9 dB</button></div></div></div></div>
 </section>
 <section class="panel poster" aria-label="Poster stesen">
 <div class="panel-head"><span class="small-label">Poster stesen</span><span class="small-label" id="poster-station">ERA FM</span></div>
@@ -405,14 +405,39 @@ $('prev').addEventListener('click',()=>chooseStation((index+STATIONS.length-1)%S
 $('next').addEventListener('click',()=>chooseStation((index+1)%STATIONS.length));
 $('volume').value=volume;$('volume-val').textContent=volume+'%';
 $('volume').addEventListener('input',e=>{volume=Number(e.target.value);$('volume-val').textContent=volume+'%';if(boostGraph)boostGraph.master.gain.setTargetAtTime(volume/100,audioContext.currentTime,0.03);else if(player)player.volume=volume/100;writeStore('radiopf-volume',String(volume))});
-$('boost').value=String(boostDb);
-$('boost').addEventListener('change',e=>{
- const value=Number(e.target.value);if(![0,3,6,9].includes(value))return;
- boostDb=value;writeStore('radiopf-boost',String(boostDb));
+// Use an in-page menu instead of Android WebView's native select popup,
+// which can reveal the head unit's system status bar in immersive mode.
+const boostTrigger=$('boost'),boostMenu=$('boost-menu'),boostControl=$('boost-control');
+const boostOptions=[...boostMenu.querySelectorAll('button[data-boost]')];
+function renderBoost(){
+ const label=boostDb===0?'Asal':'+'+boostDb+' dB';
+ $('boost-value').textContent=label;boostTrigger.setAttribute('aria-label','Penguatan audio: '+label);
+ boostOptions.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.boost)===boostDb)));
+}
+function setBoostMenu(open){
+ boostMenu.hidden=!open;boostTrigger.setAttribute('aria-expanded',String(open));
+}
+function applyBoost(value){
+ if(![0,3,6,9].includes(value)||value===boostDb)return;
+ boostDb=value;writeStore('radiopf-boost',String(boostDb));renderBoost();
  if(wantsPlay){
   if(boostDb>0&&boostRunning()){boostGraph.gain.gain.setTargetAtTime(dbToGain(boostDb),audioContext.currentTime,0.04);updateStreamFormat()}
   else start(); // Asal atau cuba semula jika sumber terdahulu tidak menyokong CORS.
  }
+}
+renderBoost();
+boostTrigger.addEventListener('click',e=>{
+ const open=boostMenu.hidden;setBoostMenu(open);
+ if(open&&e.detail===0)boostOptions.find(b=>Number(b.dataset.boost)===boostDb)?.focus();
+});
+boostMenu.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-boost]');if(!b||!boostMenu.contains(b))return;
+ setBoostMenu(false);applyBoost(Number(b.dataset.boost));
+ if(e.detail===0)boostTrigger.focus();
+});
+document.addEventListener('click',e=>{if(!boostMenu.hidden&&!boostControl.contains(e.target))setBoostMenu(false)});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!boostMenu.hidden){e.preventDefault();setBoostMenu(false);boostTrigger.focus()}
 });
 // iPhone/iPad menggunakan butang kelantangan sistem.
 if(/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))$('volume-controls').hidden=true;
