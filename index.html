@@ -233,16 +233,29 @@ function parseRevmaPlaylist(text){
  const label=line.slice(line.indexOf(',')+1).trim();const parts=label.split(/\s+-\s+/);
  return parts.length>=2?cleanTrack(parts.slice(1).join(' - '),parts[0]):null;
 }
-function parseTritonMetadata(text,now=Date.now()){
+// Triton clocks can differ from the device clock or the CDN date. Track changes
+// by cue identity, and expire an unchanged cue with a monotonic local timer.
+const tritonObservations=new Map();
+function parseTritonMetadata(text){
  const xml=new DOMParser().parseFromString(text,'application/xml');
  const event=xml.querySelector('nowplaying-info[type="track"]');
  if(!event)return null;
  const property=name=>event.querySelector('property[name="'+name+'"]')?.textContent??'';
- let started=Number(property('cue_time_start')||event.getAttribute('timestamp'));
- if(started<1e12)started*=1000;
+ const track=cleanTrack(property('cue_title'),property('track_artist_name'));
+ if(!track)return null;
+ const cue=property('cue_time_start')||event.getAttribute('timestamp')||'';
  const duration=Number(property('cue_time_duration'));
- if(!Number.isFinite(started)||started<=0||started>now+60000||now>started+(duration>0?duration*1000+45000:7*60000))return null;
- return cleanTrack(property('cue_title'),property('track_artist_name'));
+ const maxAge=Number.isFinite(duration)&&duration>0?Math.min(duration*1000+60000,20*60000):7*60000;
+ return {...track,cueId:cue+'|'+normalizedTrack(track.artist)+'|'+normalizedTrack(track.title),maxAge};
+}
+function freshTritonTrack(track,stationId,now=performance.now()){
+ if(!track)return null;
+ let observation=tritonObservations.get(stationId);
+ if(!observation||observation.cueId!==track.cueId){
+  observation={cueId:track.cueId,firstSeen:now};
+  tritonObservations.set(stationId,observation);
+ }
+ return now-observation.firstSeen<=track.maxAge?{title:track.title,artist:track.artist}:null;
 }
 function revmaPlaylistURL(value,base){
  const u=new URL(value,base);
@@ -265,7 +278,8 @@ async function readCurrentTrack(session){
  const station=session.station,mount=TRITON_MOUNTS[station.id];
  if(mount){
   const url='https://np.tritondigital.com/public/nowplaying?mountName='+encodeURIComponent(mount)+'&numberToFetch=1&eventType=track';
-  return parseTritonMetadata((await npFetch(url,session)).text);
+  const track=parseTritonMetadata((await npFetch(url,session)).text);
+  return freshTritonTrack(track,station.id);
  }
  const source=station.streams.find(url=>/\.m3u8(?:$|\?)/i.test(url));
  if(!source)return null;
