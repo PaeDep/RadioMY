@@ -3,7 +3,7 @@
 'use strict';
 const SCOPE = self.registration.scope;
 const PREFIX = 'radiopf-shell:' + SCOPE + ':';
-const CACHE = PREFIX + '2.2.0';
+const CACHE = PREFIX + '2.2.1';
 const SHELL = new URL('index.html', SCOPE).href;
 const PATH = new URL(SCOPE).pathname;
 const INDEX_PATH = new URL(SHELL).pathname;
